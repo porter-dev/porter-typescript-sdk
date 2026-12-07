@@ -30,6 +30,14 @@ export class NotFoundError extends SandboxError {
   }
 }
 
+// Raised when a file is not the version a condition named (412).
+export class PreconditionFailedError extends SandboxError {
+  constructor(message: string, options: { statusCode?: number; body?: unknown } = {}) {
+    super(message, options);
+    this.name = 'PreconditionFailedError';
+  }
+}
+
 // Raised when the API responds with 429 Too Many Requests.
 export class RateLimitError extends SandboxError {
   constructor(message: string, options: { statusCode?: number; body?: unknown } = {}) {
@@ -65,6 +73,7 @@ export const errorForStatus = (
   const options = { statusCode, body };
   if (statusCode === 401) return new AuthenticationError(message, options);
   if (statusCode === 404) return new NotFoundError(message, options);
+  if (statusCode === 412) return new PreconditionFailedError(message, options);
   if (statusCode === 429) return new RateLimitError(message, options);
   if (statusCode >= 500 && statusCode < 600) return new ServerError(message, options);
   return new SandboxError(message, options);
