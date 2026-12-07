@@ -24,6 +24,9 @@ const joinPath = (parent: string, name: string): string =>
 const byteRangeHeader = (offset: number, length: number | undefined): string =>
   length === undefined ? `bytes=${offset}-` : `bytes=${offset}-${offset + length - 1}`;
 
+// Quotes an ETag the way the If-Match header carries it.
+const ifMatchHeader = (etag: string): string => `"${etag.replace(/^"|"$/g, '')}"`;
+
 /** A file or directory inside a volume. */
 export class VolumeFile {
   /** Entry name within its parent directory, without any path separator. */
@@ -33,6 +36,11 @@ export class VolumeFile {
   readonly type: VolumeFileEntryType;
   readonly sizeBytes: number;
   readonly modifiedAt: Date | null;
+  /**
+   * Names the content of a file, as `readFileWithEtag`, `writeFile` and
+   * `fileUrl` report it. Empty on a directory.
+   */
+  readonly etag: string;
   /**
    * Set on a directory the server's listing walk did not fully read — it holds
    * more entries than one listing covers. `iterdir` reads these directly;
@@ -46,6 +54,7 @@ export class VolumeFile {
     this.type = entry.type;
     this.sizeBytes = entry.size_bytes;
     this.modifiedAt = entry.modified_at ? new Date(entry.modified_at) : null;
+    this.etag = entry.etag ?? '';
     this.truncated = entry.truncated ?? false;
   }
 
@@ -174,6 +183,19 @@ export class Volume extends BaseVolume {
     return content.bytes;
   }
 
+  /**
+   * Read a whole file, and the ETag that names the content read. Pass the ETag
+   * to `writeFile(path, content, { ifMatch: etag })` to replace the file only
+   * while it still holds this content.
+   */
+  async readFileWithEtag(path: string): Promise<{ bytes: Uint8Array; etag: string }> {
+    const content = await this.resource.readFile(this.id, { path: normalizePath(path) });
+    if (!content.etag) {
+      throw new SandboxError("this cluster's sandbox-api is too old to report file ETags");
+    }
+    return { bytes: content.bytes, etag: content.etag };
+  }
+
   /** Read a file as UTF-8 text. */
   async readText(path: string, options: { offset?: number; length?: number } = {}): Promise<string> {
     return new TextDecoder().decode(await this.readFile(path, options));
@@ -184,16 +206,43 @@ export class Volume extends BaseVolume {
    * appears at `path` only after the last byte, so an interrupted write leaves
    * the previous content in place.
    *
+   * Resolves to the ETag of the content written. `ifMatch: etag` replaces only
+   * the file with that ETag, and `ifNoneMatch: true` writes only when nothing
+   * is at the path. A write whose condition does not hold throws
+   * `PreconditionFailedError` and leaves the file as it was. A write with a
+   * condition is sent once and not retried: after a network or server error,
+   * read the file's ETag to learn whether it went through.
+   *
    * Pass a `Blob` to stream instead of holding the content in memory:
    * `await volume.writeFile('/big.bin', await fs.openAsBlob(localPath))`.
    */
-  async writeFile(path: string, content: BinaryBody): Promise<void> {
-    await this.resource.writeFile(this.id, content, { path: normalizePath(path) });
+  async writeFile(
+    path: string,
+    content: BinaryBody,
+    options: { ifMatch?: string; ifNoneMatch?: boolean } = {},
+  ): Promise<string> {
+    const etag = await this.resource.writeFile(this.id, content, {
+      path: normalizePath(path),
+      ifMatch: options.ifMatch === undefined ? undefined : ifMatchHeader(options.ifMatch),
+      ifNoneMatch: options.ifNoneMatch ? '*' : undefined,
+    });
+    // An API from before conditional writes ignores the condition and sends no ETag.
+    const sentCondition = options.ifMatch !== undefined || options.ifNoneMatch === true;
+    if (sentCondition && !etag) {
+      throw new SandboxError(
+        "this cluster's sandbox-api is too old to apply a write condition, and wrote the file without it",
+      );
+    }
+    return etag;
   }
 
   /** Write UTF-8 text to a file. See {@link writeFile}. */
-  async writeText(path: string, content: string): Promise<void> {
-    await this.writeFile(path, new TextEncoder().encode(content));
+  async writeText(
+    path: string,
+    content: string,
+    options: { ifMatch?: string; ifNoneMatch?: boolean } = {},
+  ): Promise<string> {
+    return this.writeFile(path, new TextEncoder().encode(content), options);
   }
 
   /**

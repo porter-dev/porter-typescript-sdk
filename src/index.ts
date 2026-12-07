@@ -16,6 +16,7 @@ export type { BinaryBody, BinaryContent, ClientOptions, ContentRange } from './_
 export {
   AuthenticationError,
   NotFoundError,
+  PreconditionFailedError,
   RateLimitError,
   SandboxError,
   SandboxTimeoutError,

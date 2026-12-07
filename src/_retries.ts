@@ -5,8 +5,22 @@ export const DEFAULT_MAX_RETRIES = 3;
 const INITIAL_BACKOFF_MS = 500;
 const MAX_BACKOFF_MS = 8_000;
 
+const WRITE_CONDITION_HEADERS = ['If-Match', 'If-None-Match'];
+
 export const shouldRetry = (statusCode: number): boolean =>
   statusCode === 429 || (statusCode >= 500 && statusCode < 600);
+
+// Whether the request writes only while what it replaces is in the state the
+// caller named. Such a request is sent once. An attempt that goes through
+// changes that state, so a second attempt would report a failure for a write
+// that worked.
+export const isConditionalWrite = (
+  method: string,
+  headers: Record<string, string | undefined> | undefined,
+): boolean =>
+  method !== 'GET' &&
+  method !== 'HEAD' &&
+  WRITE_CONDITION_HEADERS.some((name) => headers?.[name] !== undefined);
 
 // Exponential backoff with full jitter. `attempt` is 0-indexed.
 const backoffDelayMs = (attempt: number): number => {

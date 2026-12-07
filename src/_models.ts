@@ -29,6 +29,8 @@ export interface CreateResponse {
 export interface Error {
   /** Error message */
   error: string;
+  /** Machine-readable cause, set when a client can act on it */
+  code?: "memory_limit";
 }
 
 export interface ExecRequest {
@@ -416,6 +418,12 @@ export interface VolumeFileEntry {
    * modification time.
    */
   modified_at?: string;
+  /**
+   * Names the content of a regular file. It is the ETag a read of the
+   * file and a signed file URL report, without the quotes, and what a
+   * conditional write takes in If-Match. Omitted on anything else.
+   */
+  etag?: string;
   /**
    * Set on a directory entry whose contents the walk did not fully read:
    * the entry budget ran out before entering it, or the directory alone

@@ -98,12 +98,12 @@ export class Volumes {
    * byte range (e.g. bytes=0-1048575) to read part of the file, or omit
    * the Range header for the whole file.
    */
-  async readFile(id: string, options: { path: string; range?: string }, requestOptions?: { timeoutMs?: number }): Promise<BinaryContent> {
+  async readFile(id: string, options: { path: string; range?: string; ifNoneMatch?: string; ifMatch?: string; ifRange?: string }, requestOptions?: { timeoutMs?: number }): Promise<BinaryContent> {
     return this.client.requestBinary({
       method: 'GET',
       path: `/v1/volume/${id}/files/content`,
       query: { path: options.path },
-      headers: { Range: options.range },
+      headers: { Range: options.range, "If-None-Match": options.ifNoneMatch, "If-Match": options.ifMatch, "If-Range": options.ifRange },
       timeoutMs: requestOptions?.timeoutMs ?? null,
     });
   }
@@ -116,12 +116,18 @@ export class Volumes {
    * of any size. The write is only visible at the path once the whole body
    * has been received, so an upload that fails partway leaves the previous
    * content in place rather than a truncated file.
+   *
+   * If-None-Match: * writes only when nothing is at the path, and If-Match
+   * replaces only the file with that ETag. The condition is checked when
+   * the body has been received, and a write whose condition fails answers
+   * 412 and leaves the file as it was.
    */
-  async writeFile(id: string, body: BinaryBody, options: { path: string }, requestOptions?: { timeoutMs?: number }): Promise<void> {
-    return this.client.request<void>({
+  async writeFile(id: string, body: BinaryBody, options: { path: string; ifMatch?: string; ifNoneMatch?: string }, requestOptions?: { timeoutMs?: number }): Promise<string> {
+    return this.client.requestEtag({
       method: 'PUT',
       path: `/v1/volume/${id}/files/content`,
       query: { path: options.path },
+      headers: { "If-Match": options.ifMatch, "If-None-Match": options.ifNoneMatch },
       body,
       bodyContentType: 'application/octet-stream',
       timeoutMs: requestOptions?.timeoutMs ?? null,

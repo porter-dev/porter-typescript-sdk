@@ -3,7 +3,7 @@
 
 import { errorForStatus, SandboxError, SandboxTimeoutError } from './_errors.js';
 import { resolveConfig, type Config, type ConfigInput } from './_config.js';
-import { DEFAULT_MAX_RETRIES, shouldRetry, sleepForAttempt } from './_retries.js';
+import { DEFAULT_MAX_RETRIES, isConditionalWrite, shouldRetry, sleepForAttempt } from './_retries.js';
 
 const USER_AGENT = 'porter-sandbox-typescript/0.0.1';
 
@@ -24,7 +24,8 @@ export interface RequestOptions {
   // full duration of the request. Omitted means the client-wide default.
   timeoutMs?: number | null | undefined;
   // Set false for calls that must not be re-sent (exec): a failed attempt may
-  // have executed server-side, so retrying could run the command again.
+  // have executed server-side, so retrying could run the command again. A
+  // conditional write is not re-sent either, whatever this says.
   retry?: boolean | undefined;
 }
 
@@ -52,12 +53,16 @@ export interface BinaryContent {
   // request asked for a range.
   contentRange: ContentRange | null;
   lastModified: Date | null;
+  // Names the content of the file the bytes are from. Empty from an API too
+  // old to send one.
+  etag: string;
 }
 
 // HTTP transport shared by the generated resource classes. Owns auth/header
 // injection, the retry loop, and error mapping. Resource methods call
-// `this.client.request<T>(...)`, or `requestBinary(...)` for the endpoints
-// that answer with bytes rather than JSON.
+// `this.client.request<T>(...)`, `requestBinary(...)` for the endpoints that
+// answer with bytes rather than JSON, or `requestEtag(...)` for the ones that
+// answer with an ETag and no body.
 export class BaseClient {
   private readonly config: Config;
   private readonly maxRetries: number;
@@ -85,7 +90,15 @@ export class BaseClient {
       bytes: new Uint8Array(buffer),
       contentRange: parseContentRange(response.headers.get('content-range')),
       lastModified: parseHttpDate(response.headers.get('last-modified')),
+      etag: entityTag(response),
     };
+  }
+
+  // For a request whose answer is an ETag and no body. Empty from an API too
+  // old to send one.
+  async requestEtag(options: RequestOptions): Promise<string> {
+    const response = await this.send(options, 'application/json');
+    return entityTag(response);
   }
 
   // Runs the request through the retry loop and hands back the successful
@@ -94,7 +107,8 @@ export class BaseClient {
     const url = buildUrl(this.config.baseUrl, options.path, options.query);
     const init = buildInit(this.config, options, accept);
     const timeoutMs = options.timeoutMs === undefined ? this.config.timeoutMs : options.timeoutMs;
-    const maxRetries = options.retry === false ? 0 : this.maxRetries;
+    const isSentOnce = options.retry === false || isConditionalWrite(options.method, options.headers);
+    const maxRetries = isSentOnce ? 0 : this.maxRetries;
 
     let lastError: unknown = null;
 
@@ -252,6 +266,11 @@ export const parseContentRange = (header: string | null): ContentRange | null =>
   if (!match) return null;
   return { start: Number(match[1]), end: Number(match[2]), size: Number(match[3]) };
 };
+
+// The response's ETag without the quotes of the header, the form the API's
+// JSON carries.
+const entityTag = (response: Response): string =>
+  (response.headers.get('etag') ?? '').replace(/^"|"$/g, '');
 
 const parseHttpDate = (header: string | null): Date | null => {
   if (!header) return null;
