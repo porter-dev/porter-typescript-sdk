@@ -91,6 +91,27 @@ export class Volumes {
   }
 
   /**
+   * Delete volume file
+   *
+   * Delete the file or directory at a path inside a volume. A directory is
+   * deleted with everything under it, and only when recursive is set. A
+   * symlink at the path is deleted, and what it points to stays.
+   *
+   * A path with nothing at it answers 204, so a delete sent again after its
+   * response was lost succeeds.
+   *
+   * A recursive delete that fails or runs out of time partway leaves the
+   * entries it had not reached. Sending it again deletes the rest.
+   */
+  async deleteFile(id: string, options: { path: string; recursive?: boolean }): Promise<void> {
+    return this.client.request<void>({
+      method: 'DELETE',
+      path: `/v1/volume/${id}/files`,
+      query: { path: options.path, recursive: options.recursive },
+    });
+  }
+
+  /**
    * Read volume file
    *
    * Stream a file's raw bytes from a volume. The response is the file

@@ -7,8 +7,9 @@ const MAX_BACKOFF_MS = 8_000;
 
 const WRITE_CONDITION_HEADERS = ['If-Match', 'If-None-Match'];
 
+// 501 says the server lacks the operation, which sending it again does not change.
 export const shouldRetry = (statusCode: number): boolean =>
-  statusCode === 429 || (statusCode >= 500 && statusCode < 600);
+  statusCode === 429 || (statusCode >= 500 && statusCode < 600 && statusCode !== 501);
 
 // Whether the request writes only while what it replaces is in the state the
 // caller named. Such a request is sent once. An attempt that goes through

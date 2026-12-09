@@ -254,6 +254,17 @@ export class Volume extends BaseVolume {
   }
 
   /**
+   * Delete a file or directory. A directory is deleted with everything under
+   * it, and only with `recursive: true`. A symlink is deleted and what it
+   * points to stays. Nothing at the path is not an error. A recursive delete
+   * that fails or runs out of time partway leaves the entries it had not
+   * reached; call it again to delete the rest.
+   */
+  async deleteFile(path: string, options: { recursive?: boolean } = {}): Promise<void> {
+    await this.resource.deleteFile(this.id, { path: normalizePath(path), recursive: options.recursive ?? false });
+  }
+
+  /**
    * Sign a URL that allows its method on one file, any number of times, until
    * it expires, with no Porter credentials. Hand it to whoever should read or
    * write the file, such as a browser or another service, and keep it out of
