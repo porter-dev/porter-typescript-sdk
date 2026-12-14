@@ -60,8 +60,9 @@ export type {
   VolumeFileUrl,
   VolumeFileUrlRequest,
   VolumeListResponse,
+  VolumeMount,
   VolumeObjectSpec,
   VolumeSpec,
 } from './_models.js';
 
-export { FilterValuesResponsePhases, LogLineLevel, SandboxDomainSpecVisibility, SandboxMetric, SandboxesPhase, SandboxesSource, SnapshotMode, SnapshotStatus, StatusResponsePhase, StatusResponseTerminationReason, VolumeFileEntryType, VolumeFileUrlMethod, VolumeFileUrlRequestMethod, VolumeObjectSpecAccess, VolumeObjectSpecMode, VolumePhase, VolumeSpecType, VolumeType } from './enums.js';
+export { FilterValuesResponsePhases, LogLineLevel, SandboxDomainSpecVisibility, SandboxMetric, SandboxesPhase, SandboxesSource, SnapshotMode, SnapshotStatus, StatusResponsePhase, StatusResponseTerminationReason, VolumeFileEntryType, VolumeFileUrlMethod, VolumeFileUrlRequestMethod, VolumeMountAccess, VolumeObjectSpecAccess, VolumeObjectSpecMode, VolumePhase, VolumeSpecType, VolumeType } from './enums.js';
