@@ -2,7 +2,7 @@
 
 
 import { describe, expect, it } from 'vitest';
-import type { CountPoint, CountResponse, CreateResponse, Error, ExecRequest, ExecResponse, ExecTarget, FilterValuesResponse, HealthResponse, LogsResponse, LookupResult, MetricSummaryResponse, Pagination, ReadinessResponse, SandboxDomainSpec, SandboxEgressSpec, SandboxMetricsPoint, SandboxMetricsResponse, SandboxMetricsResult, SandboxMetricsSeries, SandboxNetworkingSpec, SandboxResourcesSpec, SandboxSpec, SnapshotListResponse, SnapshotSpec, VolumeFileListResponse, VolumeFileMoveRequest, VolumeListResponse, VolumeObjectSpec, VolumeSpec } from '../src/_models.js';
+import type { CountPoint, CountResponse, CreateResponse, Error, ExecRequest, ExecResponse, ExecTarget, FilterValuesResponse, HealthResponse, LogsResponse, LookupResult, MetricSummaryResponse, Pagination, ReadinessResponse, SandboxDomainSpec, SandboxEgressSpec, SandboxMetricsPoint, SandboxMetricsResponse, SandboxMetricsResult, SandboxMetricsSeries, SandboxNetworkingSpec, SandboxResourcesSpec, SandboxSpec, SnapshotListResponse, SnapshotSpec, VolumeFileListResponse, VolumeFileMoveRequest, VolumeListResponse, VolumeMount, VolumeObjectSpec, VolumeSpec } from '../src/_models.js';
 
 describe('model round trip', () => {
   it('accepts a structurally valid CountPoint', () => {
@@ -246,6 +246,14 @@ describe('model round trip', () => {
       volumes: [],
     };
     const roundTripped = JSON.parse(JSON.stringify(value)) as VolumeListResponse;
+    expect(roundTripped).toEqual(value);
+  });
+
+  it('accepts a structurally valid VolumeMount', () => {
+    const value: VolumeMount = {
+      volume_id: 'x',
+    };
+    const roundTripped = JSON.parse(JSON.stringify(value)) as VolumeMount;
     expect(roundTripped).toEqual(value);
   });
 

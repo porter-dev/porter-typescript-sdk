@@ -104,6 +104,12 @@ export const VolumeFileUrlRequestMethod = {
 } as const;
 export type VolumeFileUrlRequestMethod = typeof VolumeFileUrlRequestMethod[keyof typeof VolumeFileUrlRequestMethod];
 
+export const VolumeMountAccess = {
+  ReadWrite: "read_write",
+  ReadOnly: "read_only",
+} as const;
+export type VolumeMountAccess = typeof VolumeMountAccess[keyof typeof VolumeMountAccess];
+
 export const VolumeObjectSpecAccess = {
   ReadWrite: "read_write",
   ReadOnly: "read_only",
