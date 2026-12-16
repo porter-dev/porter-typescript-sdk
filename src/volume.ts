@@ -274,7 +274,8 @@ export class Volume extends BaseVolume {
    *   `downloadName` is the name a browser saves it under.
    * - `method: 'PUT'` uploads it. `ifNoneMatch: true` only creates the file,
    *   and `ifMatch: etag` only replaces that version; otherwise the upload
-   *   answers 412.
+   *   answers 412. `maxSizeBytes` is the largest upload the URL accepts: a
+   *   larger one answers 413 and leaves the file as it was.
    *
    * A URL lives 15 minutes unless `expiresInSeconds` says otherwise, at most 7
    * days. The result carries the file's current ETag, empty when nothing is at
@@ -288,16 +289,25 @@ export class Volume extends BaseVolume {
       ifMatch?: string;
       ifNoneMatch?: boolean;
       downloadName?: string;
+      maxSizeBytes?: number;
     } = {},
   ): Promise<VolumeFileUrl> {
-    return this.resource.createFileUrl(this.id, {
+    const fileUrl = await this.resource.createFileUrl(this.id, {
       path: normalizePath(path),
       method: options.method ?? 'GET',
       expires_in_seconds: options.expiresInSeconds,
       if_match: options.ifMatch,
       if_none_match: options.ifNoneMatch,
       download_name: options.downloadName,
+      max_size_bytes: options.maxSizeBytes,
     });
+    // An API from before upload size limits ignores the limit and leaves it out of its answer.
+    if (options.maxSizeBytes !== undefined && fileUrl.max_size_bytes !== options.maxSizeBytes) {
+      throw new SandboxError(
+        "this cluster's sandbox-api is too old to limit an upload's size, and signed a URL that accepts any size",
+      );
+    }
+    return fileUrl;
   }
 
   /**

@@ -190,8 +190,14 @@ export interface SandboxEgressSpec {
    * (name.namespace.svc.cluster.local), which allows the Service's
    * backing pods as they change. Enforcement is transparent at the
    * network layer, so any protocol and client works without proxy
-   * configuration. An empty list denies all egress; omit egress entirely
-   * to leave the sandbox's internet access unrestricted.
+   * configuration. A hostname allows the addresses it resolves to. On
+   * most clusters, TLS on port 443 must also send the hostname as its
+   * SNI. HTTP on port 80 must send it as its Host header. AKS clusters
+   * (Azure CNI powered by Cilium) check neither, so allowing
+   * api.example.com also allows any other host on the same IP. On AKS,
+   * a wildcard matches at most four labels below its domain.
+   * An empty list denies all egress; omit egress entirely to leave the
+   * sandbox's internet access unrestricted.
    */
   allowed_destinations: string[];
 }
@@ -496,6 +502,8 @@ export interface VolumeFileUrl {
   expires_at: string;
   /** The file's ETag when the URL was signed, or an empty string when no file was at the path */
   etag: string;
+  /** The largest upload the URL accepts, in bytes. Absent when the URL accepts any size. */
+  max_size_bytes?: number;
 }
 
 export interface VolumeFileUrlRequest {
@@ -509,6 +517,8 @@ export interface VolumeFileUrlRequest {
   if_match?: string;
   /** On a PUT URL, allow the write only when no file is at the path */
   if_none_match?: boolean;
+  /** On a PUT URL, the largest upload the URL accepts, in bytes. A larger upload fails with 413 and leaves the file as it was. Without it the URL accepts any size. */
+  max_size_bytes?: number;
   /** On a GET URL, the file name browsers save the download under */
   download_name?: string;
 }
