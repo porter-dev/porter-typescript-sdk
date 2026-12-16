@@ -279,6 +279,9 @@ const parseHttpDate = (header: string | null): Date | null => {
 };
 
 const errorMessage = (body: unknown, statusCode: number): string => {
+  if (body && typeof body === 'object' && 'message' in body && typeof body.message === 'string') {
+    return body.message;
+  }
   if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
     return body.error;
   }

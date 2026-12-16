@@ -181,7 +181,9 @@ export class Volumes {
    * PUT to write it. A PUT URL can carry a write condition, which the
    * upload cannot drop: if_none_match only creates a new file, and if_match
    * only replaces the file at that version (both fail with 412 otherwise).
-   * The response also carries the file's current ETag.
+   * It can also carry max_size_bytes, the largest upload it accepts (a
+   * larger one fails with 413). The response also carries the file's
+   * current ETag.
    */
   async createFileUrl(id: string, body: VolumeFileUrlRequest): Promise<VolumeFileUrl> {
     return this.client.request<VolumeFileUrl>({
