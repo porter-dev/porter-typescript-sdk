@@ -258,6 +258,14 @@ export interface SandboxNetworkingSpec {
 export interface SandboxResourcesSpec {
   /** CPU cores, e.g. "2", "500m". */
   cpu?: string;
+  /**
+   * CPU cores to reserve for the sandbox, e.g. "250m". Must be above zero
+   * and at most the sandbox's CPU limit, which is the `cpu` field if set,
+   * or the cluster's default if not. Omit to reserve the same share of the
+   * limit as the cluster's default size. A sandbox with a CPU request can
+   * take longer to start. Not available on Porter Cloud clusters.
+   */
+  cpu_request?: string;
   /** Memory, e.g. "2Gi", "512Mi". */
   memory?: string;
 }
